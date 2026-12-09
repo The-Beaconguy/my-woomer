@@ -39,7 +39,7 @@ modules = [
     })
 ```
 
-Can you use Home-manger as well
+You can use Home-manger as well
 
 ```nix 
 {inputs, system, ...}:
