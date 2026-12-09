@@ -66,6 +66,10 @@ const PLAIN_FRAG_SRC: &str = include_str!("../shaders/plain.fs");
 #[cfg(not(feature = "dev"))]
 const SPOTLIGHT_FRAG_SRC: &str = include_str!("../shaders/spotlight.fs");
 
+const BRIGHTNESS_DEFAULT: f32 = 1.0;
+const BRIGHTNESS_STEP: f32 = 0.25;
+const BRIGHTNESS_MIN: f32 = -1.0;
+const BRIGHTNESS_MAX: f32 = 3.0;
 // ---------------------------------------------------------------------------
 // Tiny 2D vector (replaces raylib's Vector2)
 // ---------------------------------------------------------------------------
@@ -207,6 +211,7 @@ struct Prog {
     tex_size: Option<glow::UniformLocation>,
     flip: Option<glow::UniformLocation>,
     mirror: Option<glow::UniformLocation>,
+    brightness: Option<glow::UniformLocation>,
     texture0: Option<glow::UniformLocation>,
     col_diffuse: Option<glow::UniformLocation>,
     tint: Option<glow::UniformLocation>,
@@ -249,6 +254,7 @@ impl Prog {
             tex_size: loc("texSize"),
             flip: loc("flip"),
             mirror: loc("mirror"),
+            brightness: loc("brightness"),
             texture0: loc("texture0"),
             col_diffuse: loc("colDiffuse"),
             tint: loc("spotlightTint"),
@@ -460,6 +466,7 @@ struct App {
     velocity: V2,
     radius_base: f32,
     radius_mult: f32,
+    brightness: f32,
     radius_delta: f64,
     mirror: bool,
     flip: bool,
@@ -569,7 +576,7 @@ impl App {
         match sym {
             // Q and A: AZERTY/QWERTY. Esc as documented.
             Keysym::q | Keysym::Q | Keysym::a | Keysym::A | Keysym::Escape => self.exit = true,
-            Keysym::f | Keysym::F => {
+            Keysym::f | Keysym::F | Keysym::Arabic_beh => {
                 self.spotlight = !self.spotlight;
                 if self.spotlight {
                     self.radius_mult = self.radius_base * 3.0;
@@ -587,6 +594,19 @@ impl App {
                 let view_h = self.buf.1 as f32 / self.zoom;
                 self.target.y = self.image.1 as f32 - self.target.y - view_h;
                 self.flip = !self.flip;
+            }
+            Keysym::b | Keysym::B => {
+                self.brightness = if self.brightness == 0.0 {
+                    BRIGHTNESS_DEFAULT
+                } else {
+                    0.0
+                };
+            }
+            Keysym::plus | Keysym::equal | Keysym::KP_Add => {
+                self.brightness = (self.brightness + BRIGHTNESS_STEP).min(BRIGHTNESS_MAX);
+            }
+            Keysym::minus | Keysym::KP_Subtract => {
+                self.brightness = (self.brightness - BRIGHTNESS_STEP).max(BRIGHTNESS_MIN);
             }
             Keysym::_0 | Keysym::KP_0 => self.reset_view(),
             #[cfg(feature = "dev")]
@@ -608,8 +628,6 @@ impl App {
             }
         }
     }
-
-    // ---- frame loop --------------------------------------------------------
 
     /// Draw now if no frame callback is outstanding; otherwise the pending callback
     /// will pick up the new state.
@@ -685,6 +703,7 @@ impl App {
             gl.use_program(Some(p.id));
             gl.uniform_2_f32(p.target.as_ref(), self.target.x, self.target.y);
             gl.uniform_1_f32(p.zoom.as_ref(), self.zoom);
+            gl.uniform_1_f32(p.brightness.as_ref(), self.brightness);
             gl.uniform_2_f32(p.viewport.as_ref(), pw, ph);
             gl.uniform_2_f32(
                 p.tex_size.as_ref(),
@@ -1151,6 +1170,7 @@ fn main() {
         target: V2::default(),
         zoom: 1.0,
         delta_scale: 0.0,
+        brightness: 0.0,
         scale_pivot: V2::default(),
         velocity: V2::default(),
         radius_base: cfg.radius,
