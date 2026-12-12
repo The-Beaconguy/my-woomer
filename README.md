@@ -82,6 +82,7 @@ The overlay's layer-shell namespace is `woomer`, in case you want to target it w
 - Mirror (`M`) keeps what is on screen in place when toggled
 - vertical flip (`V`) 
   So now `V` + `M`  gives 180° rotation
+  Press (`B`) to toggle brightness control and to disable it. You can use (`+`) and (`-`) to change the brightness
 - Flashlight: `--radius` applies from startup, the shrinking pulse plays when it is enabled with `F`, and its growth with zoom is soft-capped (`SPOTLIGHT_ZOOM_CAP`)
 
 
